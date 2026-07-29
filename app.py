@@ -122,119 +122,248 @@ def delete_chat_session(chat_id):
             print(f"Error deleting chat session: {e}")
     return False
 # --- Custom Styling & CSS (Aesthetics and Premium UX) ---
-def apply_custom_css():
-    st.markdown("""
+import base64
+
+def get_base64_bg():
+    image_path = os.path.join(os.getcwd(), "images", "law-balance-icon-png-1.png")
+    if os.path.exists(image_path):
+        try:
+            with open(image_path, "rb") as image_file:
+                encoded = base64.b64encode(image_file.read()).decode()
+            return f"data:image/png;base64,{encoded}"
+        except Exception:
+            pass
+    return ""
+
+def apply_custom_css(bg_image_base64=""):
+    st.markdown(f"""
     <style>
-    /* Import modern typography */
-    @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Inter:wght@300;400;600&display=swap');
+    /* Import premium legal typography */
+    @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;800&family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500;600;700&display=swap');
     
-    /* Global styles */
-    html, body, [class*="css"] {
+    /* Global styles override */
+    html, body, [class*="css"] {{
         font-family: 'Inter', sans-serif;
-    }
+    }}
     
-    h1, h2, h3 {
-        font-family: 'Outfit', sans-serif;
-    }
-    
-    /* Main header styling with gradient */
-    .app-title {
-        background: linear-gradient(90deg, #6366F1 0%, #3B82F6 50%, #EC4899 100%);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        font-weight: 800;
-        font-size: 2.8rem;
-        margin-bottom: 0.2rem;
-        letter-spacing: -0.05rem;
-    }
-    
-    .app-subtitle {
-        font-weight: 400;
-        font-size: 1.1rem;
-        color: #888896;
-        margin-bottom: 2rem;
-    }
-    
-    /* Premium Glassmorphism cards */
-    .glass-card {
-        background: rgba(255, 255, 255, 0.03);
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 16px;
-        padding: 24px;
-        margin-bottom: 20px;
-        backdrop-filter: blur(10px);
-        -webkit-backdrop-filter: blur(10px);
-    }
-    
-    .law-badge {
-        display: inline-block;
-        padding: 4px 10px;
-        border-radius: 8px;
-        font-size: 0.8rem;
+    /* App header styling */
+    h1, h2, h3, h4 {{
+        font-family: 'Cinzel', serif;
+        color: #d4af37 !important; /* Gold */
+        letter-spacing: 0.05em;
         font-weight: 600;
-        text-transform: uppercase;
-        margin-bottom: 12px;
-    }
+    }}
     
-    .badge-ipc { background-color: rgba(99, 102, 241, 0.15); color: #818CF8; border: 1px dashed #6366F1; }
-    .badge-crpc { background-color: rgba(59, 130, 246, 0.15); color: #60A5FA; border: 1px dashed #3B82F6; }
-    .badge-iea { background-color: rgba(236, 72, 153, 0.15); color: #F472B6; border: 1px dashed #EC4899; }
+    /* Main application container */
+    .stApp {{
+        background-color: #06090e !important;
+    }}
     
-    /* Side-by-side comparison tables & cards */
-    .comparison-container {
+    /* Sidebar Styling */
+    section[data-testid="stSidebar"] {{
+        background-color: #0b0f17 !important;
+        border-right: 1px solid rgba(212, 175, 55, 0.15) !important;
+    }}
+    
+    /* Sidebar text input and boxes */
+    section[data-testid="stSidebar"] .stTextInput input {{
+        background-color: #121824 !important;
+        color: #e2e8f0 !important;
+        border: 1px solid rgba(212, 175, 55, 0.2) !important;
+    }}
+    
+    /* Sidebar buttons */
+    section[data-testid="stSidebar"] button {{
+        background-color: rgba(212, 175, 55, 0.05) !important;
+        color: #d4af37 !important;
+        border: 1px solid rgba(212, 175, 55, 0.3) !important;
+        font-weight: 600 !important;
+        transition: all 0.3s ease !important;
+    }}
+    
+    section[data-testid="stSidebar"] button:hover {{
+        background-color: rgba(212, 175, 55, 0.15) !important;
+        border-color: #d4af37 !important;
+        box-shadow: 0 0 10px rgba(212, 175, 55, 0.2) !important;
+    }}
+
+    /* Main portal headers */
+    .app-title {{
+        font-family: 'Cinzel', serif;
+        font-weight: 800;
+        font-size: 2.5rem;
+        color: #d4af37 !important;
+        text-align: center;
+        margin-top: 1rem;
+        margin-bottom: 0.2rem;
+        letter-spacing: 0.08em;
+        text-shadow: 0 2px 10px rgba(0,0,0,0.5);
+    }}
+    
+    .app-subtitle {{
+        font-family: 'Lora', serif;
+        font-style: italic;
+        font-size: 1.1rem;
+        text-align: center;
+        color: #a0aec0 !important;
+        margin-bottom: 2.5rem;
+    }}
+    
+    /* Gold divider line */
+    .gold-divider {{
+        width: 150px;
+        height: 2px;
+        background: linear-gradient(90deg, transparent, #d4af37, transparent);
+        margin: 0 auto 2rem auto;
+    }}
+    
+    /* First Tab Content (Chatbot) Backdrop */
+    div[data-baseweb="tab-panel"]:first-child {{
+        background-image: linear-gradient(rgba(11, 15, 23, 0.94), rgba(11, 15, 23, 0.94)), url('{bg_image_base64}');
+        background-size: 320px;
+        background-repeat: no-repeat;
+        background-position: center 250px;
+        padding: 35px;
+        border-radius: 16px;
+        border: 1px solid rgba(212, 175, 55, 0.12);
+        min-height: 600px;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+        margin-top: 15px;
+    }}
+    
+    /* User message bubble */
+    .user-bubble {{
+        background-color: rgba(30, 41, 59, 0.45) !important;
+        border: 1px solid rgba(255, 255, 255, 0.08) !important;
+        border-right: 4px solid #3b82f6 !important; /* Royal Blue highlight */
+        padding: 16px 20px !important;
+        border-radius: 12px 12px 0px 12px !important;
+        margin-bottom: 20px !important;
+        text-align: left !important;
+        max-width: 80% !important;
+        margin-left: auto !important;
+        font-family: 'Inter', sans-serif !important;
+        color: #f1f5f9 !important;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2) !important;
+    }}
+    
+    /* Assistant message bubble */
+    .assistant-bubble {{
+        background-color: rgba(18, 24, 37, 0.75) !important;
+        border: 1px solid rgba(212, 175, 55, 0.15) !important;
+        border-left: 4px solid #d4af37 !important; /* Gold highlight */
+        padding: 22px 24px !important;
+        border-radius: 12px 12px 12px 0px !important;
+        margin-bottom: 25px !important;
+        line-height: 1.75 !important;
+        font-family: 'Lora', serif !important;
+        font-size: 1.05rem !important;
+        color: #e2e8f0 !important;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35) !important;
+    }}
+    
+    /* Styling markdown elements within assistant bubble */
+    .assistant-bubble h3 {{
+        font-family: 'Cinzel', serif !important;
+        color: #d4af37 !important;
+        margin-top: 15px !important;
+        margin-bottom: 10px !important;
+        font-size: 1.25rem !important;
+        border-bottom: 1px dashed rgba(212, 175, 55, 0.25) !important;
+        padding-bottom: 5px !important;
+    }}
+    
+    .assistant-bubble table {{
+        width: 100% !important;
+        border-collapse: collapse !important;
+        margin: 15px 0 !important;
+    }}
+    
+    .assistant-bubble th, .assistant-bubble td {{
+        border: 1px solid rgba(212, 175, 55, 0.15) !important;
+        padding: 10px 12px !important;
+        text-align: left !important;
+    }}
+    
+    .assistant-bubble th {{
+        background-color: rgba(212, 175, 55, 0.08) !important;
+        color: #d4af37 !important;
+        font-family: 'Cinzel', serif !important;
+    }}
+    
+    /* Citation Box */
+    .citation-box {{
+        background: rgba(212, 175, 55, 0.02) !important;
+        border: 1px solid rgba(212, 175, 55, 0.08) !important;
+        border-left: 3px solid #d4af37 !important;
+        border-radius: 0 8px 8px 0 !important;
+        padding: 12px 18px !important;
+        margin-top: 10px !important;
+        font-size: 0.9rem !important;
+        font-family: 'Inter', sans-serif !important;
+        color: #cbd5e1 !important;
+    }}
+    
+    .law-badge {{
+        display: inline-block !important;
+        padding: 4px 10px !important;
+        border-radius: 6px !important;
+        font-size: 0.75rem !important;
+        font-weight: 700 !important;
+        text-transform: uppercase !important;
+        margin-bottom: 12px !important;
+        font-family: 'Inter', sans-serif !important;
+    }}
+    
+    .badge-ipc {{ background-color: rgba(212, 175, 55, 0.1) !important; color: #d4af37 !important; border: 1px solid rgba(212, 175, 55, 0.25) !important; }}
+    .badge-crpc {{ background-color: rgba(59, 130, 246, 0.1) !important; color: #60a5fa !important; border: 1px solid rgba(59, 130, 246, 0.25) !important; }}
+    .badge-iea {{ background-color: rgba(236, 72, 153, 0.1) !important; color: #f472b6 !important; border: 1px solid rgba(236, 72, 153, 0.25) !important; }}
+
+    /* Side-by-side comparison tables */
+    .comparison-container {{
         display: flex;
         gap: 20px;
         width: 100%;
         margin-top: 15px;
-    }
+    }}
     
-    .compare-half {
+    .compare-half {{
         flex: 1;
-        background: rgba(255, 255, 255, 0.02);
-        border: 1px solid rgba(255, 255, 255, 0.05);
+        background: rgba(18, 24, 37, 0.5) !important;
+        border: 1px solid rgba(212, 175, 55, 0.1) !important;
         border-radius: 12px;
-        padding: 18px;
-    }
+        padding: 20px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    }}
     
-    .compare-title {
+    .compare-title {{
+        font-family: 'Cinzel', serif !important;
         font-weight: 600;
         font-size: 1.1rem;
-        margin-bottom: 8px;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        margin-bottom: 10px;
+        border-bottom: 1px solid rgba(212, 175, 55, 0.15);
         padding-bottom: 8px;
-    }
+    }}
     
-    .old-law-color { color: #E5E7EB; }
-    .new-law-color { color: #60A5FA; font-weight: bold; }
+    .old-law-color {{ color: #cbd5e1 !important; }}
+    .new-law-color {{ color: #d4af37 !important; font-weight: bold; }}
     
-    /* Chat message styles */
-    .user-bubble {
-        background-color: rgba(99, 102, 241, 0.1);
-        border: 1px solid rgba(99, 102, 241, 0.2);
-        padding: 15px;
-        border-radius: 12px 12px 0px 12px;
-        margin-bottom: 15px;
-        text-align: right;
-    }
+    /* Expander override styling */
+    .streamlit-expanderHeader {{
+        background-color: rgba(18, 24, 37, 0.3) !important;
+        border: 1px solid rgba(212, 175, 55, 0.1) !important;
+        border-radius: 8px !important;
+    }}
     
-    .assistant-bubble {
-        background-color: rgba(255, 255, 255, 0.03);
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        padding: 18px;
-        border-radius: 12px 12px 12px 0px;
+    /* General card glassmorphism */
+    .glass-card {{
+        background: rgba(18, 24, 37, 0.5) !important;
+        border: 1px solid rgba(212, 175, 55, 0.1) !important;
+        border-radius: 16px;
+        padding: 24px;
         margin-bottom: 20px;
-        line-height: 1.6;
-    }
-    
-    /* Citation/Source Box */
-    .citation-box {
-        background: rgba(59, 130, 246, 0.05);
-        border-left: 3px solid #3B82F6;
-        border-radius: 0 8px 8px 0;
-        padding: 10px 15px;
-        margin-top: 10px;
-        font-size: 0.85rem;
-    }
+        backdrop-filter: blur(8px);
+    }}
     </style>
     """, unsafe_allow_html=True)
 
@@ -247,7 +376,8 @@ st.set_page_config(
 )
 
 # Apply Styling
-apply_custom_css()
+bg_img = get_base64_bg()
+apply_custom_css(bg_img)
 
 # --- Initialize Session State ---
 if "chat_history" not in st.session_state:
@@ -395,8 +525,9 @@ with st.sidebar:
     )
 
 # --- Main Screen Layout ---
-st.markdown("<h1 class='app-title'><i class='bi bi-balance' style='font-size: 2.8rem; margin-right: 15px;'></i>Indian Criminal Law Transition Portal</h1>", unsafe_allow_html=True)
-st.markdown("<p class='app-subtitle'>Study and query differences between legacy codes and the new criminal laws easily</p>", unsafe_allow_html=True)
+st.markdown("<h1 class='app-title'>Indian Criminal Law Transition Portal</h1>", unsafe_allow_html=True)
+st.markdown("<div class='gold-divider'></div>", unsafe_allow_html=True)
+st.markdown("<p class='app-subtitle'>A Comparative RAG Navigation Tool for Legal & Policy Researchers</p>", unsafe_allow_html=True)
 
 if upgraded_sdk:
     st.warning("The Groq SDK has been installed. Please restart your Streamlit server in your terminal window (press `Ctrl+C` to stop it, then run `streamlit run app.py` again) to apply the update.", icon=":material/warning:")
