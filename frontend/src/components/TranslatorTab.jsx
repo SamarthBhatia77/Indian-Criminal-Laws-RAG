@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Search, ArrowRightLeft, AlertCircle, BookOpen } from 'lucide-react';
 
 export default function TranslatorTab() {
-  const [lawType, setLawType] = useState('IPC to BNS');
+  const [lawType, setLawType] = useState('IPC to BNS (Substantive)');
   const [sectionNumber, setSectionNumber] = useState('');
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -56,9 +56,9 @@ export default function TranslatorTab() {
             onChange={(e) => setLawType(e.target.value)}
             className="w-full bg-legalNavy-dark text-slate-200 border border-legalGold/15 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-legalGold focus:ring-1 focus:ring-legalGold cursor-pointer"
           >
-            <option value="IPC to BNS">IPC to BNS (Substantive Criminal Codes)</option>
-            <option value="CrPC to BNSS">CrPC to BNSS (Procedural Criminal Codes)</option>
-            <option value="IEA to BSA">IEA to BSA (Evidence Mappings)</option>
+            <option value="IPC to BNS (Substantive)">IPC to BNS (Substantive Criminal Codes)</option>
+            <option value="CrPC to BNSS (Procedural)">CrPC to BNSS (Procedural Criminal Codes)</option>
+            <option value="IEA to BSA (Evidence)">IEA to BSA (Evidence Mappings)</option>
           </select>
         </div>
 
@@ -118,7 +118,7 @@ export default function TranslatorTab() {
             <div className="p-6 flex-1 space-y-4">
               <div>
                 <span className="bg-slate-500/10 text-slate-400 border border-slate-500/25 px-2 py-0.5 rounded text-[10px] font-bold tracking-wider font-cinzel">
-                  {result.law_type.split(' to ')[0]}
+                  {result.law_type.split('-')[0]}
                 </span>
                 <h2 className="font-cinzel text-xl font-bold text-slate-200 mt-2">
                   Section {result.old_section}
@@ -129,7 +129,7 @@ export default function TranslatorTab() {
               </div>
               
               <div className="bg-slate-950/30 p-4 rounded-xl border border-white/5 text-[14px] leading-relaxed text-slate-400 font-lora whitespace-pre-line min-h-[150px]">
-                {result.old_content || 'Statutory reference content unavailable.'}
+                {result.old_description || 'Statutory reference content unavailable.'}
               </div>
             </div>
           </div>
@@ -144,7 +144,7 @@ export default function TranslatorTab() {
             <div className="p-6 flex-1 space-y-4">
               <div>
                 <span className="bg-legalGold/10 text-legalGold border border-legalGold/25 px-2 py-0.5 rounded text-[10px] font-bold tracking-wider font-cinzel">
-                  {result.law_type.split(' to ')[1]}
+                  {result.law_type.split('-')[1]}
                 </span>
                 <h2 className="font-cinzel text-xl font-bold text-legalGold mt-2">
                   Section {result.new_section}
@@ -155,7 +155,7 @@ export default function TranslatorTab() {
               </div>
 
               <div className="bg-legalGold/5 p-4 rounded-xl border border-legalGold/5 text-[14px] leading-relaxed text-slate-300 font-lora whitespace-pre-line min-h-[150px]">
-                {result.new_content || 'Statutory reference content unavailable.'}
+                {result.new_description || 'Statutory reference content unavailable.'}
               </div>
               
               {result.comparison_notes && (

@@ -166,6 +166,7 @@ def get_db_status():
     return {
         "doc_count": doc_count,
         "is_ready": doc_count > 0,
+        "has_api_key": bool(os.environ.get("GROQ_API_KEY")),
         "ingestion": _ingestion_progress
     }
 

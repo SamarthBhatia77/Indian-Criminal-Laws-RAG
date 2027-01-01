@@ -6,6 +6,7 @@ os.environ["HF_HUB_OFFLINE"] = "1"
 os.environ["TRANSFORMERS_OFFLINE"] = "1"
 os.environ["TOKENIZERS_PARALLELISM"] = "false"
 
+import re
 import torch
 torch.set_num_threads(1)
 
@@ -51,9 +52,77 @@ def get_chroma_collection():
         print(f"Error accessing ChromaDB: {e}")
         return None
 
+# Law name pattern -> (mapping law_type, metadata field holding that law's section number)
+_LAWS = [
+    (r"BNSS|Bharatiya Nagarik Suraksha Sanhita", "CrPC-BNSS", "new_section"),
+    (r"BNS|Bharatiya Nyaya Sanhita", "IPC-BNS", "new_section"),
+    (r"BSA|Bharatiya Sakshya Adhiniyam", "IEA-BSA", "new_section"),
+    (r"IPC|Indian Penal Code", "IPC-BNS", "old_section"),
+    (r"Cr\.?\s?P\.?C\.?|Code of Criminal Procedure", "CrPC-BNSS", "old_section"),
+    (r"IEA|(?:Indian )?Evidence Act", "IEA-BSA", "old_section"),
+]
+_LAW = r"(?<!\w)(?P<law>" + "|".join(p for p, _, _ in _LAWS) + r")(?!\w)"
+_SEC = r"(?:\bsections?|\bsecs?\b\.?|\bu/s|§)\s*"
+_NUM = r"(?<![\w.])\d{1,3}[A-Z]{0,2}(?:\(\w{1,3}\))*(?![\w.]*\d)(?!\w)"
+_NUMS = rf"(?P<nums>{_NUM}(?:\s*(?:,|and|or|&|/)\s*(?:{_SEC})?{_NUM})*)"
+_SECTION_PATTERNS = [re.compile(p, re.IGNORECASE) for p in (
+    rf"{_LAW}(?:,?\s*(?:1860|1872|1973|2023))?[\s:-]*(?:{_SEC})?{_NUMS}",  # IPC 302, BNS Section 103
+    rf"{_SEC}{_NUMS}\s*(?:of\s+)?(?:the\s+)?{_LAW}",                     # Section 302 of the IPC
+    rf"(?P<nums>(?<![\w.])(?:\d{{3}}[A-Z]{{0,2}}|\d{{1,2}}[A-Z]{{1,2}}))\s+{_LAW}",  # 302 IPC
+    rf"{_SEC}{_NUMS}",                                                    # Section 124A (no law named)
+)]
+
+def extract_section_refs(query_text):
+    """Returns (law_type, section_field, section_number) for each section cited in the query."""
+    refs = []
+    for pattern in _SECTION_PATTERNS:
+        for match in pattern.finditer(query_text):
+            law = match.groupdict().get("law")
+            if law:
+                targets = [next((t, f) for p, t, f in _LAWS if re.fullmatch(p, law, re.IGNORECASE))]
+            else:
+                # No law named: treat it as a legacy section number
+                targets = [(t, f) for _, t, f in _LAWS if f == "old_section"]
+            for num in re.findall(_NUM, match.group("nums"), re.IGNORECASE):
+                for law_type, field in targets:
+                    if (law_type, field, num) not in refs:
+                        refs.append((law_type, field, num))
+        # Blank out what matched so that later, looser patterns don't reuse it
+        query_text = pattern.sub(lambda m: "|" * len(m.group()), query_text)
+    return refs
+
+def find_cited_sections(collection, query_text, law_filter=None, per_ref=3):
+    """Fetches the database entries for sections cited by number, which embeddings match poorly."""
+    found = {}
+    for law_type, field, num in extract_section_refs(query_text):
+        if law_filter and law_filter != "All" and law_filter != law_type:
+            continue
+        num = num.lower()
+        rows = collection.get(where={"law_type": law_type})
+        numbers = [str(m.get(field, "")).lower() for m in rows["metadatas"]]
+        hits = [i for i, n in enumerate(numbers) if n == num]
+        if not hits:
+            # "BNS 318" should also find the mapping stored as 318(4)
+            hits = [i for i, n in enumerate(numbers) if n.startswith(num + "(")]
+        if not hits and field == "new_section":
+            rows = collection.get(
+                where={"$and": [{"law_type": law_type + "-QA"}, {"new_section": num.split("(")[0].upper()}]},
+                limit=per_ref
+            )
+            hits = range(len(rows["ids"]))
+        for i in hits[:per_ref]:
+            found[rows["ids"][i]] = {
+                "id": rows["ids"][i],
+                "content": rows["documents"][i],
+                "metadata": rows["metadatas"][i],
+                "similarity": 1.0
+            }
+    return list(found.values())
+
 def query_vector_store(query_text, api_key, law_filter=None, top_k=5):
     """
-    Generates embedding locally for the query and retrieves the top_k relevant sections from ChromaDB.
+    Retrieves the top_k relevant sections from ChromaDB: sections cited by number first,
+    then the closest semantic matches using a locally generated embedding.
     """
     print(f"[RAG Engine] query_vector_store called for query: {query_text[:60]}...")
     collection = get_chroma_collection()
@@ -96,6 +165,10 @@ def query_vector_store(query_text, api_key, law_filter=None, top_k=5):
                     "metadata": metadatas[idx],
                     "similarity": 1.0 - distances[idx]  # Convert distance to similarity score
                 })
+        # Put sections cited by number ahead of semantic matches
+        cited = find_cited_sections(collection, query_text, law_filter)
+        cited_ids = {doc["id"] for doc in cited}
+        formatted_results = (cited + [d for d in formatted_results if d["id"] not in cited_ids])[:top_k]
         print(f"[RAG Engine] ChromaDB search completed. Retrieved {len(formatted_results)} sections.")
         return formatted_results
     except Exception as e:
@@ -168,16 +241,10 @@ def parse_chroma_get_result(results, index):
     content = results['documents'][index]
     metadata = results['metadatas'][index]
     
-    # Extract details by parsing content lines
-    lines = content.split('\n')
-    old_desc = ""
-    new_desc = ""
-    
-    for line in lines:
-        if line.startswith("Old Description:"):
-            old_desc = line.replace("Old Description:", "").strip()
-        elif line.startswith("New Description:"):
-            new_desc = line.replace("New Description:", "").strip()
+    # Descriptions can span multiple lines, so split on the field labels
+    old_part, _, new_desc = content.partition("\nNew Description:")
+    old_desc = old_part.partition("\nOld Description:")[2].partition("\nNew Provision:")[0].strip()
+    new_desc = new_desc.strip()
             
     return {
         "law_type": metadata.get("law_type"),

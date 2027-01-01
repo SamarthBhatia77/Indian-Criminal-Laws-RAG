@@ -46,8 +46,7 @@ export default function App() {
       const data = await res.json();
       setDbStatus(data);
       // Auto-load API key from environment if loaded from server
-      if (data.is_ready && !apiKey) {
-        // If server returns success, API key is ready in backend environment
+      if (data.has_api_key && !apiKey) {
         setApiKey(localStorage.getItem('groq_api_key') || 'Environment Loaded');
       }
     } catch (e) {

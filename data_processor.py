@@ -10,6 +10,7 @@ import torch
 torch.set_num_threads(1)
 
 import pandas as pd
+import ast
 import json
 import chromadb
 from datasets import load_dataset
@@ -217,6 +218,9 @@ def load_ipc_bns_dataset():
         # Load dataset from Hugging Face
         dataset = load_dataset("nandhakumarg/IPC_and_BNS_transformation", split="train")
         df = dataset.to_pandas()
+        # Each row packs its section fields into one dict-formatted 'response' string
+        if "response" in df.columns and "IPC Section" not in df.columns:
+            df = pd.DataFrame([ast.literal_eval(r.strip()) for r in df["response"]])
         print(f"Successfully loaded {len(df)} rows from Hugging Face.")
         return df
     except Exception as e:
@@ -253,10 +257,11 @@ def load_legal_qa_dataset():
                 q_type = item.get("question_type", "")
                 
                 # Map act names to existing categories with distinct QA tag
-                if "BNS" in act:
-                    law_type = "IPC-BNS-QA"
-                elif "BNSS" in act:
+                # ("BNSS" must be checked first because it contains "BNS")
+                if "BNSS" in act:
                     law_type = "CrPC-BNSS-QA"
+                elif "BNS" in act:
+                    law_type = "IPC-BNS-QA"
                 elif "BSA" in act:
                     law_type = "IEA-BSA-QA"
                 else:
