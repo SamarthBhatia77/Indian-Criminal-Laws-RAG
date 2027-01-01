@@ -1,25 +1,7 @@
 /** @type {import('tailwindcss').Config} */
+// Tailwind only supplies the base reset. The design lives in src/index.css.
 export default {
-  content: [
-    "./index.html",
-    "./src/**/*.{js,ts,jsx,tsx}"
-  ],
-  theme: {
-    extend: {
-      colors: {
-        legalGold: '#d4af37',
-        legalNavy: {
-          light: '#161e2d',
-          DEFAULT: '#0b0f17',
-          dark: '#06090e'
-        }
-      },
-      fontFamily: {
-        cinzel: ['Cinzel', 'serif'],
-        lora: ['Lora', 'serif'],
-        sans: ['Inter', 'sans-serif']
-      }
-    }
-  },
-  plugins: []
-}
+  content: ['./index.html', './src/**/*.{js,jsx}'],
+  theme: { extend: {} },
+  plugins: [],
+};
