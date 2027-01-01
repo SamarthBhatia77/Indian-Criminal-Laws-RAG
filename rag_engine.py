@@ -320,9 +320,9 @@ def generate_rag_response(query_text, context_docs, api_key, chat_history=[]):
     
     # Define fallback Groq models to try if the default model fails or times out
     models_to_try = [
-        "llama-3.3-70b-versatile",
-        "llama-3.1-8b-instant",
-        "mixtral-8x7b-32768"
+        "openai/gpt-oss-120b",
+        "openai/gpt-oss-20b",
+        "qwen/qwen3.8-27b"
     ]
     response_text = None
     last_exception = None
@@ -350,6 +350,7 @@ def generate_rag_response(query_text, context_docs, api_key, chat_history=[]):
                         ],
                         model=model_name,
                         temperature=0.2,
+                        max_completion_tokens=3072,
                     )
                     print(f"[RAG Engine] Groq API response received successfully from {model_name}.")
                     response_text = chat_completion.choices[0].message.content
