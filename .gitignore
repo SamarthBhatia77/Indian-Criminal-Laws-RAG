@@ -4,3 +4,5 @@ database/chats/
 *.log
 available_models.txt
 .ipynb_checkpoints/
+node_modules/
+frontend/dist/
